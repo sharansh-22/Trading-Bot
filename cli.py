@@ -4,15 +4,15 @@ import argparse
 from typing import Optional, Dict, Any, List
 from pathlib import Path
 
-# Rich imports for terminal rendering
+# Rich imports for minimalist terminal rendering
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
 from rich.text import Text
-from rich.prompt import Prompt, Confirm
-from rich.rule import Rule
+from rich.prompt import Prompt
 from rich.align import Align
 from rich.syntax import Syntax
+from rich import box
 
 from bot import (
     OrderService,
@@ -43,29 +43,36 @@ class FriendlyArgumentParser(argparse.ArgumentParser):
         sys.exit(1)
 
 def print_header():
-    """Prints terminal header banner."""
+    """Prints minimalist terminal header banner."""
     header_text = Text()
-    header_text.append("⚡ BINANCE FUTURES TRADING BOT TERMINAL ⚡\n", style="bold gold1")
+    header_text.append("BINANCE FUTURES TRADING TERMINAL\n", style="bold gold1")
     header_text.append("Algorithmic Order Execution Engine • Pre-Trade Risk Controls & Validation", style="dim white")
     
     panel = Panel(
         Align.center(header_text),
         border_style="gold1",
+        box=box.ROUNDED,
         padding=(1, 2)
     )
     console.print(panel)
 
 def display_balance(client: BinanceFuturesClient):
-    """Fetches and displays futures account balances in a Rich table."""
+    """Fetches and displays futures account balances in a clean table."""
     auth_msg = client.check_connection_and_auth()
     balances = client.get_account_balance()
 
-    console.print(f"\n[bold green]✅ {auth_msg}[/bold green]\n")
+    console.print(f"\n[bold green]{auth_msg}[/bold green]\n")
 
-    table = Table(title="💰 Futures Account Balances", header_style="bold gold1", border_style="dim white", expand=True)
+    table = Table(
+        title="Futures Account Balances",
+        header_style="bold gold1",
+        border_style="dim white",
+        box=box.ROUNDED,
+        expand=True
+    )
     table.add_column("Asset", style="cyan", justify="left")
     table.add_column("Total Balance", style="bold white", justify="right")
-    table.add_column("Cross Wallet / Avail", style="bold green", justify="right")
+    table.add_column("Available Balance", style="bold green", justify="right")
 
     active_count = 0
     for b in balances:
@@ -91,18 +98,18 @@ def display_ticker(client: BinanceFuturesClient, symbol: str):
     panel_content.append(f"{symbol_upper}: ", style="bold cyan")
     panel_content.append(f"${price:,.2f} USDT", style="bold gold1")
 
-    console.print(Panel(panel_content, title="📈 Ticker Price", border_style="cyan", expand=False))
+    console.print(Panel(panel_content, title="Ticker Price", border_style="cyan", box=box.ROUNDED, expand=False))
 
 def display_open_orders(order_service: OrderService, symbol: Optional[str] = None):
-    """Fetches and displays open orders in a Rich table."""
+    """Fetches and displays open orders in a clean table."""
     orders = order_service.get_open_orders(symbol)
-    title = f"📋 Open Orders ({len(orders)})" if not symbol else f"📋 Open Orders for {symbol.upper()} ({len(orders)})"
+    title = f"Open Orders ({len(orders)})" if not symbol else f"Open Orders for {symbol.upper()} ({len(orders)})"
 
     if not orders:
-        console.print(Panel(f"[dim]No open orders found{' for ' + symbol.upper() if symbol else ''}.[/dim]", title=title, border_style="dim white"))
+        console.print(Panel(f"[dim]No open orders found{' for ' + symbol.upper() if symbol else ''}.[/dim]", title=title, border_style="dim white", box=box.ROUNDED))
         return
 
-    table = Table(title=title, header_style="bold gold1", border_style="dim white", expand=True)
+    table = Table(title=title, header_style="bold gold1", border_style="dim white", box=box.ROUNDED, expand=True)
     table.add_column("Order ID", style="dim white", justify="left")
     table.add_column("Symbol", style="cyan", justify="left")
     table.add_column("Side", justify="center")
@@ -133,7 +140,7 @@ def display_exchange_rules(client: BinanceFuturesClient, symbol: str):
     """Fetches and prints exchange trading rules."""
     rules = client.get_symbol_rules(symbol)
 
-    table = Table(title=f"🔍 Exchange Rules for {rules['symbol']}", header_style="bold gold1", border_style="dim white")
+    table = Table(title=f"Exchange Trading Rules ({rules['symbol']})", header_style="bold gold1", border_style="dim white", box=box.ROUNDED)
     table.add_column("Rule / Filter", style="cyan")
     table.add_column("Value", style="bold gold1")
 
@@ -146,29 +153,29 @@ def display_exchange_rules(client: BinanceFuturesClient, symbol: str):
     console.print(table)
 
 def interactive_mode():
-    """Interactive TUI menu mode."""
+    """Minimalist interactive TUI menu mode."""
     print_header()
 
     try:
         client = BinanceFuturesClient()
         order_service = OrderService(client=client)
     except ConfigurationError as e:
-        console.print(Panel(f"[bold red]Configuration Error[/bold red]\n\n{str(e)}", title="❌ Startup Error", border_style="red"))
+        console.print(Panel(f"[bold red]Configuration Error[/bold red]\n\n{str(e)}", title="Startup Error", border_style="red", box=box.ROUNDED))
         sys.exit(1)
 
     while True:
-        console.print("\n[bold gold1]Select Terminal Command Option:[/bold gold1]")
-        console.print("  [bold cyan]1.[/bold cyan] 📈 Fetch Mark Price ([green]ticker[/green])")
-        console.print("  [bold cyan]2.[/bold cyan] 💰 View Account Balance ([green]balance[/green])")
-        console.print("  [bold cyan]3.[/bold cyan] 🚀 Place Market Order ([green]market[/green])")
-        console.print("  [bold cyan]4.[/bold cyan] 🎯 Place Limit Order ([green]limit[/green])")
-        console.print("  [bold cyan]5.[/bold cyan] 📋 View Open Orders ([green]open-orders[/green])")
-        console.print("  [bold cyan]6.[/bold cyan] ❌ Cancel Order ([green]cancel[/green])")
-        console.print("  [bold cyan]7.[/bold cyan] 🔍 Inspect Exchange Rules ([green]rules[/green])")
-        console.print("  [bold cyan]8.[/bold cyan] 📜 View System Logs ([green]logs[/green])")
-        console.print("  [bold cyan]9.[/bold cyan] 🚪 Exit Terminal")
+        console.print("\n[bold gold1]COMMAND MENU[/bold gold1]")
+        console.print("  [bold cyan]1.[/bold cyan] Ticker Price        ([dim]ticker[/dim])")
+        console.print("  [bold cyan]2.[/bold cyan] Account Balances    ([dim]balance[/dim])")
+        console.print("  [bold cyan]3.[/bold cyan] Market Order        ([dim]market[/dim])")
+        console.print("  [bold cyan]4.[/bold cyan] Limit Order         ([dim]limit[/dim])")
+        console.print("  [bold cyan]5.[/bold cyan] Open Orders         ([dim]open-orders[/dim])")
+        console.print("  [bold cyan]6.[/bold cyan] Cancel Order        ([dim]cancel[/dim])")
+        console.print("  [bold cyan]7.[/bold cyan] Exchange Rules      ([dim]rules[/dim])")
+        console.print("  [bold cyan]8.[/bold cyan] System Logs         ([dim]logs[/dim])")
+        console.print("  [bold cyan]9.[/bold cyan] Exit Terminal")
 
-        choice = Prompt.ask("\nEnter option", choices=["1", "2", "3", "4", "5", "6", "7", "8", "9"], default="1")
+        choice = Prompt.ask("\nSelect option", choices=["1", "2", "3", "4", "5", "6", "7", "8", "9"], default="1")
 
         try:
             if choice == "1":
@@ -194,7 +201,7 @@ def interactive_mode():
                     f"Side:     [bold]{res.side}[/bold]\n"
                     f"Qty:      {res.executed_qty} / {res.orig_qty}"
                 )
-                console.print(Panel(result_panel, title="✅ Market Order Executed", border_style="green"))
+                console.print(Panel(result_panel, title="Market Order Executed", border_style="green", box=box.ROUNDED))
 
             elif choice == "4":
                 sym = Prompt.ask("Symbol", default="BTCUSDT")
@@ -215,7 +222,7 @@ def interactive_mode():
                     f"Price:    [gold1]${res.price}[/gold1]\n"
                     f"Qty:      {res.orig_qty}"
                 )
-                console.print(Panel(result_panel, title="✅ Limit Order Submitted", border_style="gold1"))
+                console.print(Panel(result_panel, title="Limit Order Submitted", border_style="gold1", box=box.ROUNDED))
 
             elif choice == "5":
                 sym = Prompt.ask("Filter by symbol (Press Enter for all)", default="")
@@ -225,7 +232,7 @@ def interactive_mode():
                 sym = Prompt.ask("Symbol", default="BTCUSDT")
                 oid = Prompt.ask("Order ID to cancel")
                 res = order_service.cancel_order(sym, int(oid))
-                console.print(Panel(f"[bold green]Order cancelled successfully.[/bold green]\n\nOrder ID: {oid}", title="❌ Order Cancelled", border_style="red"))
+                console.print(Panel(f"[bold green]Order cancelled successfully.[/bold green]\n\nOrder ID: {oid}", title="Order Cancelled", border_style="red", box=box.ROUNDED))
 
             elif choice == "7":
                 sym = Prompt.ask("Symbol", default="BTCUSDT")
@@ -237,27 +244,27 @@ def interactive_mode():
                 if log_path.exists():
                     txt = log_path.read_text(encoding="utf-8")
                     syntax = Syntax(txt if txt else "Log file empty.", "log", theme="monokai", line_numbers=True)
-                    console.print(Panel(syntax, title=f"📜 Log File: {log_file}", border_style="cyan"))
+                    console.print(Panel(syntax, title=f"Log File Stream ({log_file})", border_style="cyan", box=box.ROUNDED))
                 else:
                     console.print("[dim]Log file not found.[/dim]")
 
             elif choice == "9":
-                console.print("[bold gold1]Exiting Terminal. Happy Trading! 🚀[/bold gold1]")
+                console.print("[bold gold1]Exiting Terminal.[/bold gold1]")
                 sys.exit(0)
 
         except ValidationError as e:
-            console.print(Panel(f"[bold red]Validation Error[/bold red]\n\n{e.message}", title="❌ Input Validation Error", border_style="red"))
+            console.print(Panel(f"[bold red]Validation Error[/bold red]\n\n{e.message}", title="Input Validation Error", border_style="red", box=box.ROUNDED))
         except BinanceAPIError as e:
-            console.print(Panel(f"[bold red]Binance API Error[/bold red]\n\n{e.message}", title="❌ Exchange Error", border_style="red"))
+            console.print(Panel(f"[bold red]Binance API Error[/bold red]\n\n{e.message}", title="Exchange Error", border_style="red", box=box.ROUNDED))
         except Exception as e:
-            console.print(Panel(f"[bold red]Unexpected Error[/bold red]\n\n{str(e)}", title="💥 Exception", border_style="red"))
+            console.print(Panel(f"[bold red]Unexpected Error[/bold red]\n\n{str(e)}", title="Exception", border_style="red", box=box.ROUNDED))
 
 def main():
     # Execute Startup Check
     try:
         Config.validate_startup()
     except ConfigurationError as e:
-        console.print(Panel(f"[bold red]Configuration Error[/bold red]\n\n{str(e)}", title="❌ Configuration Check Failed", border_style="red"))
+        console.print(Panel(f"[bold red]Configuration Error[/bold red]\n\n{str(e)}", title="Configuration Check Failed", border_style="red", box=box.ROUNDED))
         sys.exit(1)
 
     # If launched with no subcommands, launch Interactive TUI mode
