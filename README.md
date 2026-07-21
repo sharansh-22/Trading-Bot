@@ -1,6 +1,6 @@
-# Binance Futures Trading Bot ⚡
+# Binance Futures Algorithmic Trading Terminal ⚡
 
-A modular, production-ready Python Binance USDT-M Futures trading bot framework featuring order placement (Market, Limit, Stop), strict parameter validation, structured logging, a command-line interface (CLI), and a modern Streamlit web dashboard UI.
+An institutional-grade, production-ready Python Binance USDT-M Futures trading bot framework featuring a professional Rich Terminal CLI, 22-point validation pipeline, structured log streams, and pre-trade risk controls.
 
 ---
 
@@ -10,14 +10,14 @@ A modular, production-ready Python Binance USDT-M Futures trading bot framework 
 Trading Bot/
 │
 ├── bot/
-│   ├── __init__.py           # Package initialization & exports
+│   ├── __init__.py           # Package exports & clean imports
 │   ├── client.py             # Binance Futures REST API client wrapper (HMAC-SHA256)
-│   ├── orders.py             # High-level order service (Market/Limit/Stop orders)
-│   ├── validators.py         # Symbol, quantity, price & leverage validation
+│   ├── orders.py             # High-level OrderService (Market, Limit, Stop orders)
+│   ├── validators.py         # 22-point validation pipeline (step size, tick size, min/max qty, balance)
 │   ├── exceptions.py         # Custom exception hierarchy
-│   ├── config.py             # Configuration & environment variable manager
-│   ├── logging_config.py     # Logging setup (routes to bot.log, market_order.log, limit_order.log)
-│   ├── utils.py              # Math precision & helper utilities
+│   ├── config.py             # Environment configuration & masked secret security
+│   ├── logging_config.py     # Log streams (bot.log, market_order.log, limit_order.log)
+│   ├── utils.py              # Math step/tick rounding & JSON helpers
 │   └── models.py             # Dataclasses & Enums (OrderRequest, OrderResponse)
 │
 ├── logs/
@@ -25,36 +25,29 @@ Trading Bot/
 │   ├── limit_order.log       # Execution logs dedicated to Limit orders
 │   └── bot.log               # General bot operation and error logs
 │
-├── streamlit_app.py          # Streamlit Web Dashboard UI
-├── cli.py                    # Command Line Interface (argparse CLI)
+├── cli.py                    # Professional Rich Terminal Interface (Interactive & Non-Interactive)
 ├── .env                      # Local environment configuration
 ├── .env.example              # Environment variables template
 ├── environment.yml           # Conda environment specification
 ├── requirements.txt          # Project dependencies
 ├── README.md                 # Complete documentation
 └── screenshots/
-       ├── market.png         # Screenshot / diagram of Market order execution
-       └── limit.png          # Screenshot / diagram of Limit order execution
+       ├── market.png         # Visual diagram of Market order execution
+       └── limit.png          # Visual diagram of Limit order execution
 ```
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Quick Start & Installation
 
-### 1. Installation & Environment Setup
+### 1. Environment Setup
 
-#### Option A: Using Conda (Recommended)
 ```bash
 conda env create -f environment.yml
 conda activate trading_bot
 ```
 
-#### Option B: Using Pip
-```bash
-pip install -r requirements.txt
-```
-
-### 2. Configuration
+### 2. API Credentials Configuration
 
 Copy `.env.example` to `.env` and fill in your Binance API credentials:
 ```bash
@@ -71,9 +64,34 @@ DEFAULT_LEVERAGE=5
 
 ---
 
-## 💻 CLI Usage (`cli.py`)
+## 💻 Professional CLI Usage (`cli.py`)
 
-Check current mark price:
+### 🕹️ 1. Interactive Terminal Menu Mode
+Launch the interactive terminal menu by running `cli.py` without arguments:
+```bash
+python cli.py
+```
+Or explicitly:
+```bash
+python cli.py interactive
+```
+
+Menu Options:
+1. 📈 **Fetch Mark Price** (`ticker`)
+2. 💰 **View Futures Account Balances** (`balance`)
+3. 🚀 **Place Market Order** (`market`)
+4. 🎯 **Place Limit Order** (`limit`)
+5. 📋 **View Active Open Orders** (`open-orders`)
+6. ❌ **Cancel Open Order** (`cancel`)
+7. 🔍 **Inspect Exchange Trading Rules** (`rules`)
+8. 📜 **View System Logs** (`logs`)
+9. 🚪 **Exit Terminal**
+
+---
+
+### ⚡ 2. Non-Interactive Command Line Mode
+
+Check mark price:
 ```bash
 python cli.py ticker --symbol BTCUSDT
 ```
@@ -83,19 +101,19 @@ Fetch futures account balance:
 python cli.py balance
 ```
 
+Inspect symbol exchange rules (minQty, stepSize, tickSize, minNotional):
+```bash
+python cli.py rules --symbol BTCUSDT
+```
+
 Place a **Market Order**:
 ```bash
-python cli.py market --symbol BTCUSDT --side BUY --quantity 0.01 --leverage 10
+python cli.py market --symbol BTCUSDT --side BUY --quantity 0.01 --leverage 5
 ```
 
 Place a **Limit Order**:
 ```bash
 python cli.py limit --symbol BTCUSDT --side BUY --quantity 0.01 --price 55000 --leverage 5 --tif GTC
-```
-
-Place a **Stop Order**:
-```bash
-python cli.py stop --symbol BTCUSDT --side SELL --quantity 0.01 --stop-price 50000 --leverage 5
 ```
 
 View **Open Orders**:
@@ -110,32 +128,15 @@ python cli.py cancel --symbol BTCUSDT --order-id 12345678
 
 ---
 
-## 🌐 Streamlit Dashboard UI (`streamlit_app.py`)
+## 🛡️ 22-Point Validation Pipeline
 
-Run the Streamlit interactive web dashboard:
-```bash
-streamlit run streamlit_app.py
-```
-
-Features:
-- Real-time mark price ticker and account balance metrics.
-- Interactive tabbed interface to place Market, Limit, and Stop orders.
-- Open orders management with one-click cancellation.
-- Built-in log viewer tab to inspect `bot.log`, `market_order.log`, and `limit_order.log` in real time.
-
----
-
-## 📜 Logging Architecture
-
-All order placement events are logged with precise timestamps and formatted for easy monitoring:
-- **`logs/bot.log`**: General system startup, connectivity checks, errors.
-- **`logs/market_order.log`**: Dedicated logs for every Market order request & response.
-- **`logs/limit_order.log`**: Dedicated logs for every Limit order request & response.
-
----
-
-## 📸 Screenshots
-
-| Market Order Flow | Limit Order Flow |
-|---|---|
-| ![Market Order](screenshots/market.png) | ![Limit Order](screenshots/limit.png) |
+1. **Startup & Security Check**: Pre-flight validation of API credentials with masked secrets (`BkIg*************`).
+2. **CLI Argument Check**: Friendly missing required argument error output.
+3. **Symbol Validation**: Uppercase alphanumeric format check & exchange pair existence check (`Unknown trading pair.`).
+4. **Side & Type Validation**: Allowed values `BUY`/`SELL`, `MARKET`/`LIMIT`.
+5. **Quantity & Price Validation**: Positive numeric check.
+6. **Quantity Precision (`stepSize`)**: Checked against exchange rules via `Decimal` arithmetic (`Quantity precision exceeds exchange rules.`).
+7. **Price Precision (`tickSize`)**: Checked against exchange rules (`Price precision invalid. Tick size = 0.10`).
+8. **Min/Max Quantity Bounds**: Validates quantity against exchange bounds (`Quantity below minimum.` / `Quantity exceeds exchange limit.`).
+9. **Pre-Trade Balance Check**: Calculates order margin requirements and checks available USDT balance (`Insufficient balance.`).
+10. **Exception Handling**: Clean Rich panels displayed without raw tracebacks.
