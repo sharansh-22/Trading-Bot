@@ -7,7 +7,7 @@ A modular, production-ready Python Binance USDT-M Futures trading bot framework 
 ## 📁 Project Structure
 
 ```
-trading_bot/
+Trading Bot/
 │
 ├── bot/
 │   ├── __init__.py           # Package initialization & exports
@@ -25,10 +25,11 @@ trading_bot/
 │   ├── limit_order.log       # Execution logs dedicated to Limit orders
 │   └── bot.log               # General bot operation and error logs
 │
-├── streamlit_app.py          # Bonus Streamlit Web Dashboard UI
+├── streamlit_app.py          # Streamlit Web Dashboard UI
 ├── cli.py                    # Command Line Interface (argparse CLI)
 ├── .env                      # Local environment configuration
 ├── .env.example              # Environment variables template
+├── environment.yml           # Conda environment specification
 ├── requirements.txt          # Project dependencies
 ├── README.md                 # Complete documentation
 └── screenshots/
@@ -40,11 +41,16 @@ trading_bot/
 
 ## 🚀 Quick Start
 
-### 1. Installation
+### 1. Installation & Environment Setup
 
-Clone or enter the directory and install dependencies:
+#### Option A: Using Conda (Recommended)
 ```bash
-cd trading_bot
+conda env create -f environment.yml
+conda activate trading_bot
+```
+
+#### Option B: Using Pip
+```bash
 pip install -r requirements.txt
 ```
 
