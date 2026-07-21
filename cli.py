@@ -1,10 +1,34 @@
 #!/usr/bin/env python3
 import sys
 import argparse
-from bot import OrderService, BinanceFuturesClient, OrderRequest, OrderType, OrderSide, TimeInForce, ValidationError, BinanceAPIError, TradingBotException
+from bot import (
+    OrderService,
+    BinanceFuturesClient,
+    Config,
+    ValidationError,
+    BinanceAPIError,
+    ConfigurationError,
+    TradingBotException
+)
+
+class FriendlyArgumentParser(argparse.ArgumentParser):
+    """Custom ArgumentParser that outputs clean error messages for missing required arguments."""
+    def error(self, message):
+        if "required" in message or "the following arguments are required" in message:
+            print("Missing required arguments.\n\nRequired:\n--symbol\n--side\n--quantity")
+            sys.exit(1)
+        print(f"Error: {message}")
+        sys.exit(1)
 
 def main():
-    parser = argparse.ArgumentParser(
+    # Rule 22 & 1: Startup Configuration Check
+    try:
+        startup_report = Config.validate_startup()
+    except ConfigurationError as e:
+        print(f"Configuration Error\n\n{str(e)}")
+        sys.exit(1)
+
+    parser = FriendlyArgumentParser(
         description="Binance Futures Trading Bot CLI",
         formatter_class=argparse.RawTextHelpFormatter
     )
@@ -20,36 +44,27 @@ def main():
     # Command: market
     market_parser = subparsers.add_parser("market", help="Place a Market Order")
     market_parser.add_argument("--symbol", "-s", required=True, help="Trading symbol (e.g. BTCUSDT)")
-    market_parser.add_argument("--side", "-side", required=True, choices=["BUY", "SELL", "buy", "sell"], help="Order side")
-    market_parser.add_argument("--quantity", "-q", required=True, type=float, help="Order quantity")
-    market_parser.add_argument("--leverage", "-l", type=int, default=1, help="Leverage multiplier (1-125)")
+    market_parser.add_argument("--side", "-side", required=True, help="Order side (BUY/SELL)")
+    market_parser.add_argument("--quantity", "-q", required=True, help="Order quantity")
+    market_parser.add_argument("--leverage", "-l", type=int, default=1, help="Leverage multiplier")
 
     # Command: limit
     limit_parser = subparsers.add_parser("limit", help="Place a Limit Order")
     limit_parser.add_argument("--symbol", "-s", required=True, help="Trading symbol (e.g. BTCUSDT)")
-    limit_parser.add_argument("--side", "-side", required=True, choices=["BUY", "SELL", "buy", "sell"], help="Order side")
-    limit_parser.add_argument("--quantity", "-q", required=True, type=float, help="Order quantity")
-    limit_parser.add_argument("--price", "-p", required=True, type=float, help="Limit price")
-    limit_parser.add_argument("--leverage", "-l", type=int, default=1, help="Leverage multiplier (1-125)")
-    limit_parser.add_argument("--tif", default="GTC", choices=["GTC", "IOC", "FOK", "GTX"], help="Time In Force")
-
-    # Command: stop
-    stop_parser = subparsers.add_parser("stop", help="Place a Stop Order")
-    stop_parser.add_argument("--symbol", "-s", required=True, help="Trading symbol (e.g. BTCUSDT)")
-    stop_parser.add_argument("--side", "-side", required=True, choices=["BUY", "SELL", "buy", "sell"], help="Order side")
-    stop_parser.add_argument("--quantity", "-q", required=True, type=float, help="Order quantity")
-    stop_parser.add_argument("--stop-price", "-sp", required=True, type=float, help="Stop trigger price")
-    stop_parser.add_argument("--price", "-p", type=float, help="Limit price (optional; if omitted, executes as Stop-Market)")
-    stop_parser.add_argument("--leverage", "-l", type=int, default=1, help="Leverage multiplier (1-125)")
-
-    # Command: open-orders
-    open_orders_parser = subparsers.add_parser("open-orders", help="Fetch open orders")
-    open_orders_parser.add_argument("--symbol", "-s", help="Filter by symbol (e.g. BTCUSDT)")
+    limit_parser.add_argument("--side", "-side", required=True, help="Order side (BUY/SELL)")
+    limit_parser.add_argument("--quantity", "-q", required=True, help="Order quantity")
+    limit_parser.add_argument("--price", "-p", required=True, help="Limit price")
+    limit_parser.add_argument("--leverage", "-l", type=int, default=1, help="Leverage multiplier")
+    limit_parser.add_argument("--tif", default="GTC", help="Time In Force")
 
     # Command: cancel
     cancel_parser = subparsers.add_parser("cancel", help="Cancel an open order")
     cancel_parser.add_argument("--symbol", "-s", required=True, help="Trading symbol (e.g. BTCUSDT)")
     cancel_parser.add_argument("--order-id", "-id", required=True, type=int, help="Order ID to cancel")
+
+    # Command: open-orders
+    open_orders_parser = subparsers.add_parser("open-orders", help="Fetch open orders")
+    open_orders_parser.add_argument("--symbol", "-s", help="Filter by symbol")
 
     args = parser.parse_args()
 
@@ -66,15 +81,18 @@ def main():
             print(f"📈 [TICKER] {args.symbol.upper()}: ${price:,.2f}")
 
         elif args.command == "balance":
+            # Rule 12 & 13: Connection & Auth check
+            auth_msg = client.check_connection_and_auth()
             balances = client.get_account_balance()
-            print("\n💰 Account Futures Balances:")
+            print(f"✅ {auth_msg}\n")
+            print("💰 Account Futures Balances:")
             print("-" * 50)
             for b in balances:
                 bal = float(b.get("balance", 0))
                 if bal > 0:
                     asset = b.get("asset", "")
-                    cross_wallet = float(b.get("crossWalletBalance", 0))
-                    print(f"  Asset: {asset:<8} | Total: {bal:<12.4f} | Wallet: {cross_wallet:<12.4f}")
+                    avail = float(b.get("crossWalletBalance", 0))
+                    print(f"  Asset: {asset:<8} | Total: {bal:<12.4f} | Wallet: {avail:<12.4f}")
             print("-" * 50)
 
         elif args.command == "market":
@@ -84,12 +102,7 @@ def main():
                 quantity=args.quantity,
                 leverage=args.leverage
             )
-            print(f"✅ Market Order Executed Successfully!")
-            print(f"   Order ID: {res.order_id}")
-            print(f"   Status:   {res.status}")
-            print(f"   Symbol:   {res.symbol}")
-            print(f"   Side:     {res.side}")
-            print(f"   Qty:      {res.executed_qty} / {res.orig_qty}")
+            print(f"Order Placed Successfully\n\nOrder ID: {res.order_id}\nStatus:   {res.status}")
 
         elif args.command == "limit":
             res = order_service.place_limit_order(
@@ -100,29 +113,7 @@ def main():
                 leverage=args.leverage,
                 time_in_force=args.tif
             )
-            print(f"✅ Limit Order Placed Successfully!")
-            print(f"   Order ID: {res.order_id}")
-            print(f"   Status:   {res.status}")
-            print(f"   Symbol:   {res.symbol}")
-            print(f"   Side:     {res.side}")
-            print(f"   Price:    ${res.price}")
-            print(f"   Qty:      {res.orig_qty}")
-
-        elif args.command == "stop":
-            res = order_service.place_stop_order(
-                symbol=args.symbol,
-                side=args.side,
-                quantity=args.quantity,
-                stop_price=args.stop_price,
-                price=args.price,
-                leverage=args.leverage
-            )
-            print(f"✅ Stop Order Placed Successfully!")
-            print(f"   Order ID: {res.order_id}")
-            print(f"   Status:   {res.status}")
-            print(f"   Symbol:   {res.symbol}")
-            print(f"   Side:     {res.side}")
-            print(f"   Stop Price: ${args.stop_price}")
+            print(f"Order Placed Successfully\n\nOrder ID: {res.order_id}\nStatus:   {res.status}")
 
         elif args.command == "open-orders":
             orders = order_service.get_open_orders(args.symbol)
@@ -134,19 +125,23 @@ def main():
 
         elif args.command == "cancel":
             res = order_service.cancel_order(args.symbol, args.order_id)
-            print(f"❌ Order {args.order_id} cancelled successfully.")
+            print(f"Order cancelled successfully.\nOrder ID: {args.order_id}")
 
+    # Rule 20 & Exceptions Handling (No tracebacks displayed to user)
     except ValidationError as e:
-        print(f"❌ Input Validation Error: {e.message}")
+        print(f"Validation Error\n\n{e.message}")
         sys.exit(1)
     except BinanceAPIError as e:
-        print(f"❌ Binance API Error [{e.code}]: {e.message}")
+        print(f"API Error\n\n{e.message}")
+        sys.exit(1)
+    except ConfigurationError as e:
+        print(f"Configuration Error\n\n{str(e)}")
         sys.exit(1)
     except TradingBotException as e:
-        print(f"❌ Trading Bot Error: {str(e)}")
+        print(f"Trading Bot Error\n\n{str(e)}")
         sys.exit(1)
     except Exception as e:
-        print(f"💥 Unexpected Error: {str(e)}")
+        print(f"Unexpected Error\n\n{str(e)}")
         sys.exit(1)
 
 if __name__ == "__main__":

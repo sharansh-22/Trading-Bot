@@ -27,9 +27,17 @@ try:
 except ImportError:
     _load_env_file(ENV_PATH)
 
+def mask_secret(value: str) -> str:
+    """Mask sensitive string like API key/secret (e.g. BkIg*************)."""
+    if not value:
+        return "Not Set"
+    if len(value) <= 6:
+        return "*" * len(value)
+    return value[:4] + "*" * (len(value) - 4)
+
 class Config:
-    BINANCE_API_KEY: str = os.getenv("BINANCE_API_KEY", "")
-    BINANCE_API_SECRET: str = os.getenv("BINANCE_API_SECRET", "")
+    BINANCE_API_KEY: str = os.getenv("BINANCE_API_KEY", "").strip()
+    BINANCE_API_SECRET: str = os.getenv("BINANCE_API_SECRET", "").strip()
     USE_TESTNET: bool = os.getenv("USE_TESTNET", "true").lower() in ("true", "1", "t", "yes")
 
     BASE_URL_MAINNET: str = "https://fapi.binance.com"
@@ -43,7 +51,32 @@ class Config:
         return cls.BASE_URL_TESTNET if cls.USE_TESTNET else cls.BASE_URL_MAINNET
 
     @classmethod
-    def validate(cls) -> None:
+    def validate_startup(cls) -> str:
+        """
+        Rule 1 & 21: Configuration & Security Validation.
+        Validates API credentials and configuration on startup.
+        Returns clean status report string or raises ConfigurationError.
+        """
         from .exceptions import ConfigurationError
-        if not cls.BINANCE_API_KEY or not cls.BINANCE_API_SECRET:
-            pass
+
+        missing = []
+        if not cls.BINANCE_API_KEY:
+            missing.append("BINANCE_API_KEY")
+        if not cls.BINANCE_API_SECRET:
+            missing.append("BINANCE_API_SECRET")
+
+        if missing:
+            raise ConfigurationError(
+                f"Configuration Error\n\nMissing {', '.join(missing)} in .env"
+            )
+
+        base_url = cls.get_base_url()
+        masked_key = mask_secret(cls.BINANCE_API_KEY)
+
+        report = (
+            "Loaded configuration successfully.\n\n"
+            f"API Key: {masked_key}\n"
+            f"API Secret: ✓ (Configured)\n"
+            f"Base URL: {base_url}\n"
+        )
+        return report
