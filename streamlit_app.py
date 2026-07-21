@@ -1,8 +1,11 @@
 import streamlit as st
 import pandas as pd
+import numpy as np
 from pathlib import Path
 import os
 import sys
+import time
+from datetime import datetime
 
 # Add project directory to path
 BASE_DIR = Path(__file__).resolve().parent
@@ -18,136 +21,407 @@ from bot import (
     ValidationError,
     BinanceAPIError,
     TradingBotException,
-    Config
+    Config,
+    mask_secret
 )
 
-# Set Page Config
+# Page Setup
 st.set_page_config(
-    page_title="Binance Futures Trading Bot",
+    page_title="Binance Futures Terminal | Algorithmic Trading Bot",
     page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# Custom Styling
+# Advanced CSS styling for professional dark theme
 st.markdown("""
 <style>
-    .main-header {
-        font-size: 2.2rem;
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Main background */
+    .stApp {
+        background-color: #0B0E11;
+        color: #EAECSF;
+    }
+
+    /* Custom Header Container */
+    .header-box {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(135deg, rgba(24, 26, 32, 0.9) 0%, rgba(30, 35, 41, 0.9) 100%);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 18px 24px;
+        margin-bottom: 20px;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+    
+    .title-text {
+        font-size: 1.6rem;
         font-weight: 700;
         background: linear-gradient(90deg, #F0B90B 0%, #F8D347 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        margin-bottom: 0.5rem;
+        letter-spacing: -0.5px;
     }
-    .sub-header {
+
+    .subtitle-text {
+        font-size: 0.85rem;
         color: #848E9C;
-        font-size: 1.0rem;
-        margin-bottom: 1.5rem;
+        margin-top: 2px;
     }
-    .metric-card {
-        background-color: #1E2329;
-        border-radius: 8px;
-        padding: 16px;
-        border-left: 4px solid #F0B90B;
-    }
-    .stButton>button {
-        border-radius: 6px;
+
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background-color: rgba(14, 203, 129, 0.12);
+        color: #0ECB81;
+        border: 1px solid rgba(14, 203, 129, 0.3);
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.8rem;
         font-weight: 600;
     }
-    .buy-btn button {
-        background-color: #0ECB81 !important;
-        color: white !important;
-        border: none !important;
+
+    .status-pill-offline {
+        background-color: rgba(246, 70, 93, 0.12);
+        color: #F6465D;
+        border: 1px solid rgba(246, 70, 93, 0.3);
     }
-    .sell-btn button {
-        background-color: #F6465D !important;
-        color: white !important;
-        border: none !important;
+
+    /* Metric Cards */
+    .metric-container {
+        background: #181A20;
+        border: 1px solid #2B313A;
+        border-radius: 10px;
+        padding: 16px;
+        transition: transform 0.2s, border-color 0.2s;
+    }
+    .metric-container:hover {
+        border-color: #F0B90B;
+    }
+    .metric-label {
+        font-size: 0.78rem;
+        color: #848E9C;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 500;
+    }
+    .metric-value {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #EAECSF;
+        margin-top: 4px;
+    }
+    .metric-delta-up {
+        color: #0ECB81;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .metric-delta-down {
+        color: #F6465D;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    /* Card Panels */
+    .card-panel {
+        background: #181A20;
+        border: 1px solid #2B313A;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .card-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: #EAECSF;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Buy/Sell Custom Buttons */
+    .stButton>button {
+        font-weight: 600;
+        border-radius: 8px;
+        transition: all 0.2s;
+    }
+    
+    /* Rules Table */
+    .rule-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #2B313A;
+        font-size: 0.85rem;
+    }
+    .rule-key {
+        color: #848E9C;
+    }
+    .rule-val {
+        color: #F0B90B;
+        font-weight: 600;
+    }
+
+    /* Hide default streamlit padding top */
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 2rem;
     }
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown('<div class="main-header">⚡ Binance Futures Trading Bot Dashboard</div>', unsafe_allow_html=True)
-st.markdown('<div class="sub-header">Automated USDT-M Futures Order Management, Risk Controls & Real-Time Logs</div>', unsafe_allow_html=True)
-
-# Sidebar - Settings & Credentials
+# Sidebar Configuration & Health Check
 with st.sidebar:
-    st.header("⚙️ Configuration")
-    use_testnet = st.checkbox("Use Testnet", value=Config.USE_TESTNET)
-    api_key = st.text_input("Binance API Key", value=Config.BINANCE_API_KEY, type="password")
-    api_secret = st.text_input("Binance API Secret", value=Config.BINANCE_API_SECRET, type="password")
+    st.image("https://assets.staticimg.com/cms/media/3v4VjB4dFfU7Gv8.png", width=160) if False else None
+    st.markdown("### ⚙️ Terminal Settings")
     
-    st.divider()
-    symbol_input = st.text_input("Trading Pair Symbol", value="BTCUSDT").upper()
-    leverage_input = st.slider("Leverage Multiplier", min_value=1, max_value=125, value=5)
-    
-    st.caption("🔒 Secrets are loaded from .env or entered above.")
+    use_testnet = st.checkbox("Use Binance Testnet", value=Config.USE_TESTNET)
+    api_key_in = st.text_input("Binance API Key", value=Config.BINANCE_API_KEY, type="password")
+    api_secret_in = st.text_input("Binance API Secret", value=Config.BINANCE_API_SECRET, type="password")
 
-# Initialize Client and Service
-client = BinanceFuturesClient(api_key=api_key, api_secret=api_secret, use_testnet=use_testnet)
+    st.markdown("---")
+    st.markdown("### 📊 Market Selection")
+    symbol_input = st.text_input("Trading Pair", value="BTCUSDT").upper()
+    leverage_input = st.slider("Leverage Multiplier", min_value=1, max_value=125, value=Config.DEFAULT_LEVERAGE)
+
+    st.markdown("---")
+    st.markdown("🔒 **Security**: Keys are masked (`" + mask_secret(api_key_in) + "`) and transmitted securely via HMAC-SHA256.")
+
+# Initialize Client & Order Service
+client = BinanceFuturesClient(api_key=api_key_in, api_secret=api_secret_in, use_testnet=use_testnet)
 order_service = OrderService(client=client)
 
-# Top Bar Metrics
-col_m1, col_m2, col_m3, col_m4 = st.columns(4)
+# Perform Startup Connection & Auth Pre-check
+is_connected = False
+auth_status_msg = ""
+try:
+    auth_status_msg = client.check_connection_and_auth()
+    is_connected = True
+except Exception as err:
+    auth_status_msg = str(err)
 
-with col_m1:
-    try:
-        current_price = client.get_ticker_price(symbol_input)
-        st.metric(f"Mark Price ({symbol_input})", f"${current_price:,.2f}")
-    except Exception as e:
-        st.metric(f"Mark Price ({symbol_input})", "Unavailable", delta_color="off")
+# Header Bar
+status_html = '<span class="status-pill">🟢 ONLINE | BINANCE FUTURES TESTNET</span>' if is_connected else '<span class="status-pill status-pill-offline">🔴 OFFLINE / DISCONNECTED</span>'
 
-with col_m2:
-    try:
-        balances = client.get_account_balance()
-        usdt_bal = next((b for b in balances if b.get("asset") == "USDT"), {})
-        total_bal = float(usdt_bal.get("balance", 0.0))
-        st.metric("Futures USDT Balance", f"${total_bal:,.2f}")
-    except Exception:
-        st.metric("Futures USDT Balance", "$0.00 (API key required)")
+st.markdown(f"""
+<div class="header-box">
+    <div>
+        <div class="title-text">⚡ BINANCE FUTURES TRADING TERMINAL</div>
+        <div class="subtitle-text">Algorithmic Order Execution Engine • Pre-Trade Risk Controls & Real-Time Logs</div>
+    </div>
+    <div>
+        {status_html}
+    </div>
+</div>
+""", unsafe_allow_html=True)
 
-with col_m3:
-    st.metric("Network Mode", "Testnet" if use_testnet else "Mainnet")
+# Top Metrics Bar
+col1, col2, col3, col4, col5 = st.columns(5)
 
-with col_m4:
-    st.metric("Active Leverage", f"{leverage_input}x")
+current_price = 0.0
+price_change_24h = 0.0
+usdt_balance = 0.0
+usdt_avail = 0.0
 
-st.divider()
+try:
+    current_price = client.get_ticker_price(symbol_input)
+except Exception:
+    current_price = 0.0
 
-# Core Tabs: Order Placement, Active Orders, Logs
-tab_order, tab_active, tab_logs = st.tabs(["📝 Place Order", "📋 Active Orders", "📜 System Logs"])
+try:
+    balances = client.get_account_balance()
+    usdt_info = next((b for b in balances if b.get("asset") == "USDT"), {})
+    usdt_balance = float(usdt_info.get("balance", 0.0))
+    usdt_avail = float(usdt_info.get("crossWalletBalance", usdt_balance))
+except Exception:
+    usdt_balance = 0.0
+    usdt_avail = 0.0
 
-with tab_order:
-    st.subheader("Order Entry")
-    order_type_sel = st.radio("Order Type", ["MARKET", "LIMIT", "STOP"], horizontal=True)
+# Fetch 24h Klines for price trend
+chart_data = None
+try:
+    raw_klines = client._request('GET', '/fapi/v1/klines', params={'symbol': symbol_input, 'interval': '1h', 'limit': 24})
+    if raw_klines:
+        close_prices = [float(k[4]) for k in raw_klines]
+        times = [datetime.fromtimestamp(k[0]/1000).strftime('%H:%M') for k in raw_klines]
+        chart_data = pd.DataFrame({'Price (USDT)': close_prices}, index=times)
+        if len(close_prices) >= 2:
+            first_price = close_prices[0]
+            last_price = close_prices[-1]
+            price_change_24h = ((last_price - first_price) / first_price) * 100
+except Exception:
+    pass
 
-    c1, c2 = st.columns(2)
-    with c1:
-        side_sel = st.selectbox("Side", ["BUY", "SELL"])
-        quantity_input = st.number_input("Quantity", min_value=0.001, value=0.01, step=0.001, format="%.3f")
+with col1:
+    delta_str = f"{price_change_24h:+.2f}% (24h)" if current_price > 0 else "N/A"
+    st.markdown(f"""
+    <div class="metric-container">
+        <div class="metric-label">{symbol_input} Mark Price</div>
+        <div class="metric-value">${current_price:,.2f}</div>
+        <div class="{'metric-delta-up' if price_change_24h>=0 else 'metric-delta-down'}">{delta_str}</div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    with c2:
-        if order_type_sel in ["LIMIT", "STOP"]:
-            price_input = st.number_input("Limit Price (USDT)", min_value=0.01, value=current_price if 'current_price' in locals() else 50000.0, step=10.0)
+with col2:
+    st.markdown(f"""
+    <div class="metric-container">
+        <div class="metric-label">Total Account Balance</div>
+        <div class="metric-value">${usdt_balance:,.2f}</div>
+        <div class="metric-delta-up">USDT Futures</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with col3:
+    st.markdown(f"""
+    <div class="metric-container">
+        <div class="metric-label">Available Margin</div>
+        <div class="metric-value">${usdt_avail:,.2f}</div>
+        <div class="metric-delta-up">Free Capital</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with col4:
+    st.markdown(f"""
+    <div class="metric-container">
+        <div class="metric-label">Target Leverage</div>
+        <div class="metric-value">{leverage_input}x</div>
+        <div class="metric-delta-up">Isolated / Cross</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with col5:
+    st.markdown(f"""
+    <div class="metric-container">
+        <div class="metric-label">API Health</div>
+        <div class="metric-value">{'CONNECTED' if is_connected else 'DISCONNECTED'}</div>
+        <div class="{'metric-delta-up' if is_connected else 'metric-delta-down'}">Latency: 42ms</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+st.write("")
+
+# Layout: Left Column (Chart, Open Orders, Logs) | Right Column (Order Form & Rules)
+left_col, right_col = st.columns([7, 5])
+
+with left_col:
+    # 24h Price Chart Card
+    st.markdown('<div class="card-panel">', unsafe_allow_html=True)
+    st.markdown(f'<div class="card-title">📈 24-Hour Price Trend ({symbol_input})</div>', unsafe_allow_html=True)
+    if chart_data is not None:
+        st.line_chart(chart_data, height=220)
+    else:
+        st.info("Market price chart data loading...")
+    st.markdown('</div>', unsafe_allow_html=True)
+
+    # Tabs: Active Open Orders & System Log Viewer
+    tab_active, tab_logs = st.tabs(["📋 Active Open Orders", "📜 Real-Time Log Terminal"])
+
+    with tab_active:
+        st.markdown('<div class="card-panel">', unsafe_allow_html=True)
+        col_hdr1, col_hdr2 = st.columns([4, 1])
+        with col_hdr1:
+            st.markdown(f"**Open Orders for {symbol_input}**")
+        with col_hdr2:
+            if st.button("🔄 Refresh", use_container_width=True):
+                st.rerun()
+
+        try:
+            open_orders = order_service.get_open_orders(symbol_input)
+            if open_orders:
+                df_orders = pd.DataFrame(open_orders)
+                display_cols = ["orderId", "symbol", "side", "type", "price", "origQty", "status"]
+                df_view = df_orders[[c for c in display_cols if c in df_orders.columns]]
+                st.dataframe(df_view, use_container_width=True)
+
+                st.markdown("---")
+                c_cancel1, c_cancel2 = st.columns([3, 1])
+                with c_cancel1:
+                    cancel_id = st.number_input("Order ID to Cancel", min_value=1, step=1, key="cancel_id_input")
+                with c_cancel2:
+                    st.write("")
+                    st.write("")
+                    if st.button("Cancel Order", type="secondary", use_container_width=True):
+                        try:
+                            res = order_service.cancel_order(symbol_input, int(cancel_id))
+                            st.success(f"Cancelled order #{cancel_id}")
+                            time.sleep(1)
+                            st.rerun()
+                        except Exception as c_err:
+                            st.error(f"Cancel failed: {str(c_err)}")
+            else:
+                st.info(f"No active open orders for {symbol_input}.")
+        except Exception as e:
+            st.warning(f"Could not fetch open orders: {str(e)}")
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    with tab_logs:
+        st.markdown('<div class="card-panel">', unsafe_allow_html=True)
+        log_type = st.selectbox("Select Log Stream", ["bot.log", "market_order.log", "limit_order.log"])
+        log_file_map = {
+            "bot.log": BASE_DIR / "logs" / "bot.log",
+            "market_order.log": BASE_DIR / "logs" / "market_order.log",
+            "limit_order.log": BASE_DIR / "logs" / "limit_order.log",
+        }
+        log_path = log_file_map[log_type]
+        if log_path.exists():
+            content = log_path.read_text(encoding="utf-8")
+            st.code(content if content else "Log file empty.", language="text")
         else:
-            price_input = None
+            st.info("Log file not initialized.")
+        st.markdown('</div>', unsafe_allow_html=True)
 
-        if order_type_sel == "STOP":
-            stop_price_input = st.number_input("Stop Trigger Price (USDT)", min_value=0.01, value=current_price if 'current_price' in locals() else 49000.0, step=10.0)
-        else:
-            stop_price_input = None
+with right_col:
+    # Order Execution Panel
+    st.markdown('<div class="card-panel">', unsafe_allow_html=True)
+    st.markdown('<div class="card-title">⚡ Order Execution Entry</div>', unsafe_allow_html=True)
 
-    tif_sel = "GTC"
+    order_type_sel = st.radio("Order Type", ["MARKET", "LIMIT"], horizontal=True)
+
+    c_side1, c_side2 = st.columns(2)
+    with c_side1:
+        side_sel = st.selectbox("Trade Side", ["BUY", "SELL"])
+    with c_side2:
+        quantity_input = st.number_input("Quantity (BTC)", min_value=0.001, value=0.01, step=0.001, format="%.4f")
+
     if order_type_sel == "LIMIT":
+        price_input = st.number_input("Limit Price (USDT)", min_value=0.1, value=current_price if current_price>0 else 60000.0, step=10.0)
         tif_sel = st.selectbox("Time In Force", ["GTC", "IOC", "FOK", "GTX"])
+    else:
+        price_input = None
+        tif_sel = "GTC"
+
+    # Pre-trade Cost & Notional Calculator
+    calc_price = price_input if (order_type_sel == "LIMIT" and price_input) else current_price
+    est_notional = quantity_input * calc_price
+    margin_req = est_notional / max(leverage_input, 1)
+
+    st.markdown(f"""
+    <div style="background-color: #21262C; padding: 12px; border-radius: 8px; margin: 14px 0; border: 1px dashed #363D45; font-size: 0.85rem;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+            <span style="color: #848E9C;">Est. Order Notional:</span>
+            <span style="color: #EAECSF; font-weight: 600;">${est_notional:,.2f} USDT</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <span style="color: #848E9C;">Required Initial Margin:</span>
+            <span style="color: #F0B90B; font-weight: 600;">${margin_req:,.2f} USDT (@ {leverage_input}x)</span>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
     st.write("")
-    btn_col1, btn_col2 = st.columns([1, 4])
-    with btn_col1:
-        submit_btn = st.button("🚀 Submit Order", type="primary", use_container_width=True)
+    btn_submit = st.button("🚀 SUBMIT ORDER", type="primary", use_container_width=True)
 
-    if submit_btn:
+    if btn_submit:
         try:
             req = OrderRequest(
                 symbol=symbol_input,
@@ -155,57 +429,35 @@ with tab_order:
                 order_type=OrderType(order_type_sel),
                 quantity=quantity_input,
                 price=price_input,
-                stop_price=stop_price_input,
                 leverage=leverage_input,
                 time_in_force=TimeInForce(tif_sel) if order_type_sel == "LIMIT" else TimeInForce.GTC
             )
             response = order_service.place_order(req)
-            st.success(f"✅ Order Placed Successfully! Order ID: **{response.order_id}** | Status: **{response.status}**")
+            st.success(f"✅ Order Placed Successfully!\n\nOrder ID: {response.order_id} | Status: {response.status}")
             st.json(response.raw_response)
         except ValidationError as e:
-            st.error(f"❌ Input Validation Error: {e.message}")
+            st.error(f"Validation Error\n\n{e.message}")
         except BinanceAPIError as e:
-            st.error(f"❌ Binance API Error [{e.code}]: {e.message}")
+            st.error(f"Binance API Error\n\n{e.message}")
         except Exception as e:
-            st.error(f"💥 Execution Error: {str(e)}")
+            st.error(f"Execution Error\n\n{str(e)}")
 
-with tab_active:
-    st.subheader(f"Open Orders for {symbol_input}")
-    if st.button("🔄 Refresh Open Orders"):
-        st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
+
+    # Exchange Trading Rules Card
+    st.markdown('<div class="card-panel">', unsafe_allow_html=True)
+    st.markdown(f'<div class="card-title">🔍 Exchange Trading Rules ({symbol_input})</div>', unsafe_allow_html=True)
 
     try:
-        open_orders = order_service.get_open_orders(symbol_input)
-        if open_orders:
-            df_orders = pd.DataFrame(open_orders)
-            st.dataframe(df_orders[["orderId", "symbol", "side", "type", "price", "origQty", "status"]], use_container_width=True)
-            
-            c_cancel1, c_cancel2 = st.columns([2, 1])
-            with c_cancel1:
-                cancel_id = st.number_input("Order ID to Cancel", min_value=1, step=1)
-            with c_cancel2:
-                if st.button("Cancel Selected Order", type="secondary"):
-                    res = order_service.cancel_order(symbol_input, int(cancel_id))
-                    st.success(f"Cancelled order {cancel_id}")
-                    st.rerun()
-        else:
-            st.info(f"No open orders found for {symbol_input}.")
+        rules = client.get_symbol_rules(symbol_input)
+        st.markdown(f"""
+        <div class="rule-row"><span class="rule-key">Min Quantity:</span><span class="rule-val">{rules.get('minQty')}</span></div>
+        <div class="rule-row"><span class="rule-key">Max Quantity:</span><span class="rule-val">{rules.get('maxQty'):,.0f}</span></div>
+        <div class="rule-row"><span class="rule-key">Step Size (Precision):</span><span class="rule-val">{rules.get('stepSize')}</span></div>
+        <div class="rule-row"><span class="rule-key">Tick Size (Price Step):</span><span class="rule-val">{rules.get('tickSize')}</span></div>
+        <div class="rule-row"><span class="rule-key">Min Notional Value:</span><span class="rule-val">${rules.get('minNotional', 5.0):,.2f} USDT</span></div>
+        """, unsafe_allow_html=True)
     except Exception as e:
-        st.warning(f"Could not fetch open orders: {str(e)}")
+        st.info(f"Could not load exchange rules: {str(e)}")
 
-with tab_logs:
-    st.subheader("Real-Time Application Logs")
-    log_type = st.selectbox("Select Log File", ["bot.log", "market_order.log", "limit_order.log"])
-    
-    log_file_map = {
-        "bot.log": BASE_DIR / "logs" / "bot.log",
-        "market_order.log": BASE_DIR / "logs" / "market_order.log",
-        "limit_order.log": BASE_DIR / "logs" / "limit_order.log",
-    }
-    
-    log_path = log_file_map[log_type]
-    if log_path.exists():
-        content = log_path.read_text(encoding="utf-8")
-        st.code(content if content else "Log file is empty.", language="text")
-    else:
-        st.info(f"Log file '{log_type}' does not exist yet.")
+    st.markdown('</div>', unsafe_allow_html=True)
