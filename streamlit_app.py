@@ -94,6 +94,10 @@ st.markdown("""
         background-color: rgba(246, 70, 93, 0.12);
         color: #F6465D;
         border: 1px solid rgba(246, 70, 93, 0.3);
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
     }
 
     /* Metric Cards */
@@ -149,27 +153,13 @@ st.markdown("""
         gap: 8px;
     }
 
-    /* Buy/Sell Custom Buttons */
-    .stButton>button {
-        font-weight: 600;
-        border-radius: 8px;
-        transition: all 0.2s;
-    }
-    
-    /* Rules Table */
-    .rule-row {
-        display: flex;
-        justify-content: space-between;
-        padding: 8px 0;
-        border-bottom: 1px solid #2B313A;
-        font-size: 0.85rem;
-    }
-    .rule-key {
-        color: #848E9C;
-    }
-    .rule-val {
-        color: #F0B90B;
-        font-weight: 600;
+    .setup-banner {
+        background: #181A20;
+        border: 1px solid #F0B90B;
+        border-radius: 12px;
+        padding: 30px;
+        text-align: center;
+        margin-top: 40px;
     }
 
     /* Hide default streamlit padding top */
@@ -180,12 +170,12 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# Sidebar Configuration & Health Check
+# Sidebar Configuration
 with st.sidebar:
-    st.image("https://assets.staticimg.com/cms/media/3v4VjB4dFfU7Gv8.png", width=160) if False else None
     st.markdown("### ⚙️ Terminal Settings")
     
     use_testnet = st.checkbox("Use Binance Testnet", value=Config.USE_TESTNET)
+    api_url_in = st.text_input("Binance API Base URL", value=Config.get_base_url(), help="e.g. https://testnet.binancefuture.com or https://fapi.binance.com")
     api_key_in = st.text_input("Binance API Key", value=Config.BINANCE_API_KEY, type="password")
     api_secret_in = st.text_input("Binance API Secret", value=Config.BINANCE_API_SECRET, type="password")
 
@@ -197,21 +187,11 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("🔒 **Security**: Keys are masked (`" + mask_secret(api_key_in) + "`) and transmitted securely via HMAC-SHA256.")
 
-# Initialize Client & Order Service
-client = BinanceFuturesClient(api_key=api_key_in, api_secret=api_secret_in, use_testnet=use_testnet)
-order_service = OrderService(client=client)
-
-# Perform Startup Connection & Auth Pre-check
-is_connected = False
-auth_status_msg = ""
-try:
-    auth_status_msg = client.check_connection_and_auth()
-    is_connected = True
-except Exception as err:
-    auth_status_msg = str(err)
+# Check if URL and Keys are provided by the user
+has_credentials = bool(api_key_in and api_secret_in and api_url_in)
 
 # Header Bar
-status_html = '<span class="status-pill">🟢 ONLINE | BINANCE FUTURES TESTNET</span>' if is_connected else '<span class="status-pill status-pill-offline">🔴 OFFLINE / DISCONNECTED</span>'
+status_html = '<span class="status-pill">🟢 ONLINE | BINANCE FUTURES</span>' if has_credentials else '<span class="status-pill-offline">🔴 AWAITING API URL & KEYS</span>'
 
 st.markdown(f"""
 <div class="header-box">
@@ -224,6 +204,36 @@ st.markdown(f"""
     </div>
 </div>
 """, unsafe_allow_html=True)
+
+# Gating screen: Show setup banner until credentials & URL are inserted by user
+if not has_credentials:
+    st.markdown("""
+    <div class="setup-banner">
+        <h2 style="color: #F0B90B; margin-bottom: 10px;">🔑 Terminal Configuration Required</h2>
+        <p style="color: #848E9C; max-width: 600px; margin: 0 auto 20px auto;">
+            Please insert your <b>Binance API Base URL</b>, <b>API Key</b>, and <b>API Secret</b> in the sidebar on the left to initialize the live trading terminal.
+        </p>
+        <div style="background-color: #0B0E11; display: inline-block; padding: 16px 24px; border-radius: 8px; text-align: left; font-size: 0.9rem; border: 1px solid #2B313A;">
+            <div>1️⃣ <b>Base URL</b>: <code>https://testnet.binancefuture.com</code> (or Mainnet)</div>
+            <div style="margin-top: 6px;">2️⃣ <b>API Key</b>: Your Binance Futures API Key</div>
+            <div style="margin-top: 6px;">3️⃣ <b>API Secret</b>: Your Binance Futures API Secret</div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+    st.stop()
+
+# Initialize Client & Order Service once URL and Keys exist
+client = BinanceFuturesClient(api_key=api_key_in, api_secret=api_secret_in, use_testnet=use_testnet, base_url=api_url_in)
+order_service = OrderService(client=client)
+
+# Perform Connection & Auth Pre-check
+is_connected = False
+auth_status_msg = ""
+try:
+    auth_status_msg = client.check_connection_and_auth()
+    is_connected = True
+except Exception as err:
+    auth_status_msg = str(err)
 
 # Top Metrics Bar
 col1, col2, col3, col4, col5 = st.columns(5)

@@ -15,11 +15,14 @@ class BinanceFuturesClient:
     Implements network resilience, exchange rules caching, and API authentication validation.
     """
 
-    def __init__(self, api_key: Optional[str] = None, api_secret: Optional[str] = None, use_testnet: Optional[bool] = None):
+    def __init__(self, api_key: Optional[str] = None, api_secret: Optional[str] = None, use_testnet: Optional[bool] = None, base_url: Optional[str] = None):
         self.api_key = (api_key or Config.BINANCE_API_KEY).strip()
         self.api_secret = (api_secret or Config.BINANCE_API_SECRET).strip()
         self.use_testnet = Config.USE_TESTNET if use_testnet is None else use_testnet
-        self.base_url = Config.BASE_URL_TESTNET if self.use_testnet else Config.BASE_URL_MAINNET
+        if base_url and base_url.strip():
+            self.base_url = base_url.strip().rstrip('/')
+        else:
+            self.base_url = Config.BASE_URL_TESTNET if self.use_testnet else Config.BASE_URL_MAINNET
         
         self.session = requests.Session()
         self.session.headers.update({
