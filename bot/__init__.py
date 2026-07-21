@@ -2,7 +2,7 @@ from .client import BinanceFuturesClient
 from .orders import OrderService
 from .models import OrderRequest, OrderResponse, OrderType, OrderSide, PositionSide, TimeInForce
 from .exceptions import TradingBotException, ValidationError, BinanceAPIError, OrderExecutionError, ConfigurationError
-from .config import Config
+from .config import Config, mask_secret
 
 __all__ = [
     "BinanceFuturesClient",
@@ -19,4 +19,5 @@ __all__ = [
     "OrderExecutionError",
     "ConfigurationError",
     "Config",
+    "mask_secret",
 ]
