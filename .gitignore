@@ -1,0 +1,27 @@
+# Environment and API Secrets
+.env
+
+# Python Bytecode & Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+
+# Conda / Virtual Environments
+.venv/
+venv/
+env/
+
+# Logs (keep directory structure if needed, ignore log files)
+logs/*.log
+!logs/.gitkeep
+
+# IDE / Editor Settings
+.vscode/
+.idea/
+.DS_Store
+
+# Streamlit
+.streamlit/
