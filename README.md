@@ -1,10 +1,10 @@
-# Binance Futures Algorithmic Trading Terminal ⚡
+# Binance Futures Algorithmic Trading Terminal
 
 An institutional-grade, production-ready Python Binance USDT-M Futures trading bot framework featuring a professional Rich Terminal CLI, 22-point validation pipeline, structured log streams, and pre-trade risk controls.
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 Trading Bot/
@@ -38,7 +38,7 @@ Trading Bot/
 
 ---
 
-## 🚀 Quick Start & Installation
+## Quick Start & Installation
 
 ### 1. Environment Setup
 
@@ -64,9 +64,9 @@ DEFAULT_LEVERAGE=5
 
 ---
 
-## 💻 Professional CLI Usage (`cli.py`)
+## Professional CLI Usage (cli.py)
 
-### 🕹️ 1. Interactive Terminal Menu Mode
+### 1. Interactive Terminal Menu Mode
 Launch the interactive terminal menu by running `cli.py` without arguments:
 ```bash
 python cli.py
@@ -77,19 +77,19 @@ python cli.py interactive
 ```
 
 Menu Options:
-1. 📈 **Fetch Mark Price** (`ticker`)
-2. 💰 **View Futures Account Balances** (`balance`)
-3. 🚀 **Place Market Order** (`market`)
-4. 🎯 **Place Limit Order** (`limit`)
-5. 📋 **View Active Open Orders** (`open-orders`)
-6. ❌ **Cancel Open Order** (`cancel`)
-7. 🔍 **Inspect Exchange Trading Rules** (`rules`)
-8. 📜 **View System Logs** (`logs`)
-9. 🚪 **Exit Terminal**
+1. **Ticker Price** (ticker)
+2. **Account Balances** (balance)
+3. **Market Order** (market)
+4. **Limit Order** (limit)
+5. **Open Orders** (open-orders)
+6. **Cancel Open Order** (cancel)
+7. **Exchange Trading Rules** (rules)
+8. **System Logs** (logs)
+9. **Exit Terminal**
 
 ---
 
-### ⚡ 2. Non-Interactive Command Line Mode
+### 2. Non-Interactive Command Line Mode
 
 Check mark price:
 ```bash
@@ -128,15 +128,15 @@ python cli.py cancel --symbol BTCUSDT --order-id 12345678
 
 ---
 
-## 🛡️ 22-Point Validation Pipeline
+## 22-Point Validation Pipeline
 
 1. **Startup & Security Check**: Pre-flight validation of API credentials with masked secrets (`BkIg*************`).
 2. **CLI Argument Check**: Friendly missing required argument error output.
 3. **Symbol Validation**: Uppercase alphanumeric format check & exchange pair existence check (`Unknown trading pair.`).
 4. **Side & Type Validation**: Allowed values `BUY`/`SELL`, `MARKET`/`LIMIT`.
 5. **Quantity & Price Validation**: Positive numeric check.
-6. **Quantity Precision (`stepSize`)**: Checked against exchange rules via `Decimal` arithmetic (`Quantity precision exceeds exchange rules.`).
-7. **Price Precision (`tickSize`)**: Checked against exchange rules (`Price precision invalid. Tick size = 0.10`).
+6. **Quantity Precision (stepSize)**: Checked against exchange rules via `Decimal` arithmetic (`Quantity precision exceeds exchange rules.`).
+7. **Price Precision (tickSize)**: Checked against exchange rules (`Price precision invalid. Tick size = 0.10`).
 8. **Min/Max Quantity Bounds**: Validates quantity against exchange bounds (`Quantity below minimum.` / `Quantity exceeds exchange limit.`).
 9. **Pre-Trade Balance Check**: Calculates order margin requirements and checks available USDT balance (`Insufficient balance.`).
 10. **Exception Handling**: Clean Rich panels displayed without raw tracebacks.
