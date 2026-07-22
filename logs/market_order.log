@@ -1,0 +1,8 @@
+2026-07-21 15:33:00 | INFO     | trading_bot.market_order | Market order logging system initialized.
+2026-07-21 19:14:02 | INFO     | trading_bot.market_order | SENDING ORDER | Symbol: BTCUSDT | Type: MARKET | Side: BUY | Qty: 0.0001 | Price: None | Leverage: 1x
+2026-07-21 19:14:02 | ERROR    | trading_bot.market_order | ORDER FAILED | Symbol: BTCUSDT | Error: object of type 'int' has no len()
+2026-07-21 19:14:22 | INFO     | trading_bot.market_order | SENDING ORDER | Symbol: BTCUSDT | Type: MARKET | Side: BUY | Qty: 0.0001 | Price: None | Leverage: 1x
+2026-07-21 19:14:22 | ERROR    | trading_bot.market_order | ORDER FAILED | Symbol: BTCUSDT | Error: object of type 'int' has no len()
+2026-07-21 19:14:37 | INFO     | trading_bot.market_order | SENDING ORDER | Symbol: BTCUSDT | Type: MARKET | Side: BUY | Qty: 0.0001 | Price: None | Leverage: 1x
+2026-07-22 15:45:19 | INFO     | trading_bot.market_order | SENDING ORDER | Symbol: BTCUSDT | Type: MARKET | Side: BUY | Qty: 0.002 | Price: None | Leverage: 5x
+2026-07-22 15:45:20 | INFO     | trading_bot.market_order | ORDER SUCCESS | OrderID: 23328131444 | Status: NEW | ExecutedQty: 0.0 | AvgPrice: 0.0
